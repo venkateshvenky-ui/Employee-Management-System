@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Edit Employee</title>
+        </head>
+        <body>
+            <h1>Edit Employee Details</h1>
+            <form method="POST">
+                {%csrf_token%}
+                <label>Name:</label>
+                <input type="text" name="name"
+                value="{{employee.name}}" required>
+                <br><br>
+                <label>Email:</label>
+                <input type="email" name="email"
+                 value="{{employee.email}}"required>
+                <br><br>
+                <label>phone:</label>
+                <input type="phone" name="phone"
+                 value="{{employee.phone}}" required>
+                <br><br>
+                <label>Department:</label>
+                <input type="text" name="department"
+                 value="{{employee.department}}" required>
+                <br><br>
+                <label>salary:</label>
+                <input type="number" name="salary" 
+                 value="{{employee.salary}}"required>
+                <br><br>
+                <button type ="submit">Upadate Employee</button>
+            </form>
+            <br>
+            <a href ="{% url 'employee_list'%}">Back to Employee List</a>
+        </body>
+    
+</html>

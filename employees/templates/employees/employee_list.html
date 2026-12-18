@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Management System</title>
+ <style>
+        * {
+             box-sizing: border-box;
+            }
+        body {
+            margin: 0;
+            padding: 25px;
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #333;
+        } 
+        h1 {
+            color: #a64d79;
+             margin-bottom: 25px;
+        }
+        .dashboard-cards {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(220px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            padding: 28px;
+            border-radius: 20px;
+            color: white;
+            min-height: 170px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+        .stat-card h3 {
+            margin-top: 5px;
+            font-size: 20px;
+        }
+        .stat-card h1 {
+            color: white;
+            font-size: 35px;
+            margin: 15px 0;
+        }
+        .orange {
+            background: linear-gradient(135deg, #ff9800, #ffb74d);
+        }
+        .blue {
+            background: linear-gradient(135deg, #1769e0, #3988ff);
+        }
+        .green {
+            background: linear-gradient(135deg, #198c36, #52c96a);
+        }
+        .purple {
+            background: linear-gradient(135deg, #7845c5, #a77be9);
+        }
+        .pink {
+            background: linear-gradient(135deg, #e84393, #ff79b0);
+        }
+        .chart-container {
+            background: white;
+            padding: 25px;
+            margin-bottom: 30px;
+            border-radius: 15px;
+            height: 380px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        }
+        .chart-container h2 {
+            color: #555;
+        }
+        .chart-box {
+            height: 280px;
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+        .controls input,
+        .controls select {
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            font-size: 14px;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 18px;
+            border: none;
+            border-radius: 7px;
+            color: white;
+            text-decoration: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .add-btn {
+            background: #198c36;
+        }
+        .logout-btn:hover {
+            background: #e8436b;
+        }
+        .export-btn {
+            background: #8755d5;
+        }
+        .sort-btn {
+            background: #2675df;
+        }
+        .table-container {
+            overflow-x: auto;
+            background: white;
+            border-radius: 12px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 850px;
+        }
+        th {
+            background: #6867c5;
+            color: white;
+            padding: 16px;
+            text-align: left;
+        }
+        td {
+            padding: 14px;
+            border-bottom: 1px solid #eee;
+        }
+        tr:hover {
+            background: #f5f5ff;
+        }
+        .edit-btn {
+            color: #1769e0;
+            text-decoration: none;
+            margin-right: 10px;
+        }
+        .delete-btn {
+            color: red;
+            text-decoration: none;
+        }
+        @media(max-width: 650px) {
+            body {
+                padding: 12px;
+            }
+            .dashboard-cards {
+                grid-template-columns: 1fr;
+            }
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .controls input,
+            .controls select {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<h1>Employee Management System</h1>
+<!-- Dashboard Cards -->
+<div class="dashboard-cards">
+    <div class="stat-card orange">
+        <h3>Total Employees</h3>
+        <h1>{{ total_employees }}</h1>
+        <p>Registered employees</p>
+    </div>
+    <div class="stat-card blue">
+        <h3>Total Department</h3>
+        <h1>{{ total_departments }}</h1>
+        <p>Active departments</p>
+    </div>
+    <div class="stat-card green">
+        <h3>Total Salary</h3>
+        <h1>₹{{ total_salary|floatformat:2 }}</h1>
+        <p>Monthly salary expense</p>
+    </div>
+    <div class="stat-card purple">
+        <h3>Highest Salary</h3>
+        <h1>
+            {% if highest_salary %}
+                ₹{{ highest_salary.salary|floatformat:2 }}
+            {% else %}
+                ₹0
+            {% endif %}
+        </h1>
+        <p>Highest employee salary</p>
+    </div>
+    <div class="stat-card pink">
+        <h3>Average Salary</h3>
+        <h1>₹{{ average_salary|floatformat:2 }}</h1>
+        <p>Average monthly salary</p>
+    </div>
+</div>
+<!-- Department Chart -->
+<div class="chart-container">
+    <h2>Department-wise Employee Report</h2>
+    <div class="chart-box">
+        <canvas id="departmentChart"></canvas>
+    </div>
+</div>
+<!-- Buttons and Filters -->
+<div class="controls">
+    <a href="{% url 'add_employee' %}" class="btn add-btn">
+        + Add Employee
+    </a>
+    <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="sumbit">Logut</button>
+    </form>
+    <button onclick="ExportEmployees()" class="btn export-btn">
+        Export Employees to Excel
+    </button>
+    <button onclick="SortSalary()" class="btn sort-btn">
+        Salary: High to Low
+    </button>
+    <select id="departmentFilter" onchange="FilterEmployees()">
+        <option value="">All Departments</option>
+        {% for item in department_data %}
+            <option value="{{ item.department }}">
+                {{ item.department }}
+            </option>
+        {% endfor %}
+    </select>
+    <input
+        type="text"
+        id="searchInput"
+        placeholder="Search employee..."
+        onkeyup="SearchEmployee()"
+    >
+</div>
+<!-- Employee Table -->
+<div class="table-container">
+    <table id="employeeTable">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Department</th>
+                <th>Salary</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for employee in employees %}
+            <tr>
+                <td>{{ employee.name }}</td>
+                <td>{{ employee.email }}</td>
+                <td>{{ employee.phone }}</td>
+                <td>{{ employee.department }}</td>
+                <td>{{ employee.salary }}</td>
+                <td>
+                    <a href="{% url 'edit_employee' employee.id %}"
+                       class="edit-btn">
+                        Edit
+                    </a>
+                    <a href="{% url 'delete_employee' employee.id %}"
+                       class="delete-btn"
+                       onclick="return confirm('Are you sure you want to delete this employee?')">
+                        Delete
+                    </a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6">No employees found</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<!-- Department Chart Data -->
+{{ department_data|json_script:"department-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Search Employee
+function SearchEmployee() {
+    let input = document.getElementById("searchInput");
+    let filter = input.value.toLowerCase();
+    let table = document.getElementById("employeeTable");
+    let rows = table.getElementsByTagName("tr");
+    for (let i = 1; i < rows.length; i++) {
+        let text = rows[i].innerText.toLowerCase();
+        rows[i].style.display =
+            text.includes(filter) ? "" : "none";
+    }
+}
+// Department Filter
+function FilterEmployees() {
+    let filter = document.getElementById("departmentFilter").value.toLowerCase();
+    let table = document.getElementById("employeeTable");
+    let rows = table.getElementsByTagName("tr");
+    for (let i = 1; i < rows.length; i++) {
+        let department = rows[i].cells[3]?.innerText.toLowerCase();
+        rows[i].style.display =
+            !filter || department === filter ? "" : "none";
+    }
+}
+// Salary High to Low
+function SortSalary() {
+    let table = document.getElementById("employeeTable");
+    let tbody = table.querySelector("tbody");
+    let rows = Array.from(tbody.querySelectorAll("tr"));
+    rows.sort(function(a, b) {
+        let salaryA = parseFloat(
+            a.cells[4]?.innerText.replace(/[₹,\s]/g, "")
+        ) || 0;
+        let salaryB = parseFloat(
+            b.cells[4]?.innerText.replace(/[₹,\s]/g, "")
+        ) || 0;
+        return salaryB - salaryA;
+    });
+    rows.forEach(function(row) {
+        tbody.appendChild(row);
+    });
+}
+// Export Employees to CSV
+function ExportEmployees() {
+    let table = document.getElementById("employeeTable");
+    let rows = Array.from(table.rows);
+    let csv = rows.map(row => {
+        let cells = Array.from(row.cells).slice(0, 5);
+        return cells.map(cell => {
+            return '"' + cell.innerText.replace(/"/g, '""') + '"';
+        }).join(",");
+    }).join("\n");
+    let blob = new Blob([csv], {
+        type: "text/csv;charset=utf-8;"
+    });
+    let link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "employees.csv";
+    link.click();
+    URL.revokeObjectURL(link.href);
+}
+// Department Chart
+document.addEventListener("DOMContentLoaded", function() {
+    const dataElement = document.getElementById("department-data");
+    const canvas = document.getElementById("departmentChart");
+    const departmentData = JSON.parse(dataElement.textContent);
+    if (departmentData.length === 0) {
+        canvas.parentElement.innerHTML = "No department data available";
+        return;
+    }
+    const labels = departmentData.map(item => item.department);
+    const counts = departmentData.map(item => item.employee_count);
+    new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels: labels,
+            datasets: [{
+                label: "Number of Employees",
+                data: counts,
+                backgroundColor: [
+                    "#3674e8",
+                    "#28a745",
+                    "#f39c12",
+                    "#9b59b6",
+                    "#e74c3c"
+                ],
+                borderColor: "blue",
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                        }
+                    }
+                }
+            }
+    });
+});
+</script>
+</body>
+</html>
